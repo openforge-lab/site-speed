@@ -26,7 +26,7 @@
 Copy the folder into your skills directory:
 
 ```bash
-git clone https://github.com/openforge-lab/site-speed.git ~/.claude/skills/site-speed
+git clone https://github.com/openforge-lab/site-speed.git /tmp/site-speed && cp -r /tmp/site-speed/site-speed ~/.claude/skills/
 ```
 
 Or upload the folder as a skill in Claude (Settings → Capabilities → Skills).
