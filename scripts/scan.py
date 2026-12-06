@@ -2,7 +2,8 @@
 """Quick automated pass over a live page for the audit checklist.
 
 Usage:
-  python3 scan.py https://example.com/            # fetch live page\n  python3 scan.py https://example.com/ --psi      # also pull Google PageSpeed Insights
+  python3 scan.py https://example.com/            # fetch live page
+  python3 scan.py https://example.com/ --psi      # also pull Google PageSpeed Insights
   python3 scan.py https://example.com/ --html saved.html   # use saved HTML (no network)
   python3 scan.py https://example.com/ --from IL  # server location measured from probes in a country (Globalping)
 
