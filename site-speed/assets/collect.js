@@ -12,13 +12,15 @@
   const r = await fetch(location.href, { credentials: 'omit', cache: 'no-store' });
   const raw = await r.text();
   const hdr = Object.fromEntries([...r.headers]);
-  const bodyText = raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '')
-    .replace(/<head[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const rawDoc = new DOMParser().parseFromString(raw, 'text/html');
+  const rawBody = rawDoc.body ? rawDoc.body.cloneNode(true) : document.createElement('body');
+  rawBody.querySelectorAll('script,style').forEach(n => n.remove());
+  const bodyText = (rawBody.textContent || '').replace(/\s+/g, ' ').trim();
   const emptyShell = /<div id="(root|app|__next)"><\/div>/.test(raw) || bodyText.length < 200;
 
   // ---- 2. Platform detection ----
   // look only at tag attributes and script code, not at the visible text (a site may just mention a builder)
-  const tech = (raw.match(/<(script|link|img|meta|iframe|source)\b[^>]*>/gi) || []).join(' ') + (raw.match(/<script[^>]*>[\s\S]*?<\/script>/gi) || []).join(' ') + performance.getEntriesByType('resource').map(e => e.name).join(' ');
+  const tech = [...rawDoc.querySelectorAll('script,link,img,meta,iframe,source')].map(e => e.outerHTML).join(' ') + performance.getEntriesByType('resource').map(e => e.name).join(' ');
   const sig = [
     ['Lovable', /gpt-engineer-file-uploads|lovable-uploads|lovable\.app|\/~flock\.js|__l5e|lovable-tagger/i],
     ['Base44', /base44\.(app|com)\/api|@base44|base44-app|cdn\.base44/i],
@@ -192,8 +194,8 @@
   let mapStatus = '-';
   if (mainJs && mainJs.name.startsWith(origin)) { try { const m = await fetch(mainJs.name.split('?')[0] + '.map', { method: 'HEAD', cache: 'no-store' }); mapStatus = m.ok && !/text\/html/.test(m.headers.get('content-type') || '') ? 'PUBLIC (.map reachable)' : 'not reachable'; } catch (e) {} }
   const legacy = ['core-js', 'regenerator-runtime', 'babel-polyfill', 'whatwg-fetch'].filter(n => mainSrc.includes(n));
-  const inlineScripts = [...raw.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].reduce((a, m) => a + m[1].length, 0);
-  const inlineStyles = [...raw.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].reduce((a, m) => a + m[1].length, 0);
+  const inlineScripts = [...rawDoc.querySelectorAll('script:not([src])')].reduce((a, n) => a + n.textContent.length, 0);
+  const inlineStyles = [...rawDoc.querySelectorAll('style')].reduce((a, n) => a + n.textContent.length, 0);
   const b64 = str => (str.match(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g) || []).reduce((a, x) => a + x.length, 0);
   const bigSvgs = [...document.querySelectorAll('svg')].filter(v => v.outerHTML.length > 20000).length;
   const nextData = (raw.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/) || [, ''])[1].length;
